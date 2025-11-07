@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoxStream</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #05070b;
+  --panel: #0d111a;
+  --panel-alt: #121826;
+  --border: #1f2636;
+  --accent: #35f2a3;
+  --accent-muted: rgba(53, 242, 163, 0.15);
+  --text: #f2f3f5;
+  --muted: #9fa9bc;
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #0b1b2d, var(--bg) 60%);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  padding: 32px 16px 64px;
+}
+
+.app-shell {
+  width: min(1200px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+header .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+header h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 4vw, 3rem);
+}
+
+header .tagline {
+  margin: 0;
+  color: var(--muted);
+}
+
+.search-panel {
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+}
+
+.media-toggle {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.toggle-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.toggle-btn.active {
+  background: var(--accent);
+  color: #031207;
+  border-color: var(--accent);
+  box-shadow: 0 10px 25px rgba(53, 242, 163, 0.35);
+}
+
+.search-input {
+  position: relative;
+}
+
+.controls input {
+  padding: 12px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: inherit;
+  font-size: 1rem;
+}
+
+.controls input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.controls button {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 20px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.controls button[type="button"] {
+  background: var(--accent);
+  color: #031207;
+  box-shadow: 0 10px 25px rgba(53, 242, 163, 0.35);
+}
+
+.controls .secondary {
+  background: var(--accent-muted);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.controls button:hover {
+  transform: translateY(-1px);
+}
+
+.status {
+  font-size: 0.9rem;
+  min-height: 1.2em;
+  color: var(--muted);
+}
+
+#suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+  display: none;
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 40;
+}
+
+#suggestions li {
+  padding: 8px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#suggestions li span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+#suggestions li:hover {
+  background: rgba(53, 242, 163, 0.1);
+}
+
+#suggestions li.active {
+  background: rgba(53, 242, 163, 0.15);
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(420px, 2fr);
+  gap: 24px;
+}
+
+.info-card,
+.player-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.info {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.pill-button {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  padding: 8px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.pill-button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #031207;
+  box-shadow: 0 10px 25px rgba(53, 242, 163, 0.35);
+}
+
+.pill-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pill-button.primary:hover {
+  color: #031207;
+  background: #45ffb4;
+}
+
+.info img {
+  width: 140px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.info h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.info p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.meta-item {
+  background: var(--panel-alt);
+  border-radius: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+}
+
+.meta-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.meta-value {
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.recent-panel {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.favorites-panel {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent-list,
+.favorites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.episode-panel {
+  margin-top: 24px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.episode-panel.active {
+  display: flex;
+}
+
+.season-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.season-select label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.season-select select {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: var(--text);
+}
+
+.episode-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.episode-pill {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  cursor: pointer;
+  background: var(--panel-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.episode-pill small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.episode-pill.active {
+  border-color: var(--accent);
+  background: rgba(53, 242, 163, 0.15);
+}
+
+.recent-item {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.recent-item:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.placeholder {
+  color: var(--muted);
+  font-style: italic;
+}
+
+#playerWrapper {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #000;
+}
+
+iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+}
+
+#skipIntro {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #031207;
+  font-weight: 600;
+  cursor: pointer;
+  display: none;
+}
+
+#resumeBox {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(5, 7, 11, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  width: min(260px, 80%);
+}
+
+#resumeBox button {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#resumeYes {
+  background: var(--accent);
+  color: #031207;
+}
+
+#resumeNo {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+#seekPreview {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.75);
+  font-size: 0.85rem;
+  display: none;
+}
+
+#playerError {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: rgba(5, 7, 11, 0.85);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  border-radius: 16px;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.modal.open {
+  display: flex;
+}
+
+.modal-content {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: min(900px, 100%);
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: none;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+
+.modal iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+@media (max-width: 900px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  iframe {
+    aspect-ratio: 4 / 3;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <p class="eyebrow">Streaming utility</p>
+    <h1>VoxStream</h1>
+    <p class="tagline">Search TMDB and watch instantly through Vidking.</p>
+  </header>
+
+  <section class="search-panel">
+    <div class="controls">
+      <div class="search-input">
+        <input id="query" type="text" placeholder="Search for a movie title..." aria-label="Movie title" autocomplete="off" />
+        <ul id="suggestions" role="listbox"></ul>
+      </div>
+      <button type="button" onclick="searchMedia()">Search</button>
+      <button type="button" class="secondary" onclick="randomMedia()">Random</button>
+    </div>
+    <div class="media-toggle" role="group" aria-label="Content type">
+      <button type="button" class="toggle-btn active" data-mode="movie">Movies</button>
+      <button type="button" class="toggle-btn" data-mode="tv">TV Shows</button>
+    </div>
+    <p id="serverStatus" class="status"></p>
+  </section>
+
+  <section class="content-grid">
+    <article class="info-card">
+      <span class="section-label">Now viewing</span>
+      <div class="info-actions">
+        <button id="trailerBtn" class="pill-button primary" type="button" disabled>Watch Trailer</button>
+        <button id="favoriteBtn" class="pill-button" type="button" disabled>Add to Favorites</button>
+      </div>
+      <div id="info" class="info">
+        <p class="placeholder">Start by searching for a movie.</p>
+      </div>
+      <div class="recent-panel">
+        <span class="section-label">Recent searches</span>
+        <div id="recent" class="recent-list">
+          <span class="placeholder">Nothing yet.</span>
+        </div>
+      </div>
+      <div class="favorites-panel">
+        <span class="section-label">Favorites</span>
+        <div id="favorites" class="favorites-list">
+          <span class="placeholder">No favorites yet.</span>
+        </div>
+      </div>
+      <div id="episodePanel" class="episode-panel" hidden>
+        <span class="section-label">Episodes</span>
+        <div class="season-select">
+          <label for="seasonSelect">Season</label>
+          <select id="seasonSelect"></select>
+        </div>
+        <div id="episodeList" class="episode-list">
+          <span class="placeholder">Select a TV show to load episodes.</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="player-card">
+      <span class="section-label">Player</span>
+      <div id="playerWrapper">
+        <iframe
+          id="vidkingPlayer"
+          src="https://www.vidking.net/embed/movie/1078605?autoPlay=true&color=0f9"
+          sandbox="allow-same-origin allow-scripts allow-forms"
+          allowfullscreen>
+        </iframe>
+        <button id="skipIntro">Skip Intro</button>
+        <div id="resumeBox">
+          <p>Continue from where you left off?</p>
+          <button id="resumeYes">Resume</button>
+          <button id="resumeNo">Start Over</button>
+        </div>
+        <div id="seekPreview">0:00</div>
+        <div id="playerError" role="alert" aria-live="polite"></div>
+      </div>
+    </article>
+  </section>
+</div>
+
+<div id="trailerModal" class="modal" aria-hidden="true" role="dialog">
+  <div class="modal-content">
+    <button class="modal-close" id="closeTrailer" aria-label="Close trailer">&times;</button>
+    <iframe id="trailerFrame" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+  </div>
+</div>
+
+<script>
+const TMDB_KEY = "de766ecf5ce99510e96ebe2b632d22ac";
+const TMDB_BASE = "https://api.themoviedb.org/3";
+const PLAYER_COLOR = "0f9";
+const PLAYER_TIMEOUT_MS = 12000;
+
+const player = document.getElementById("vidkingPlayer");
+const infoDiv = document.getElementById("info");
+const recentDiv = document.getElementById("recent");
+const favoritesDiv = document.getElementById("favorites");
+const serverStatus = document.getElementById("serverStatus");
+const skipBtn = document.getElementById("skipIntro");
+const resumeBox = document.getElementById("resumeBox");
+const resumeYesBtn = document.getElementById("resumeYes");
+const resumeNoBtn = document.getElementById("resumeNo");
+const seekPreview = document.getElementById("seekPreview");
+const playerError = document.getElementById("playerError");
+const queryInput = document.getElementById("query");
+const suggestionsList = document.getElementById("suggestions");
+const searchInputWrapper = document.querySelector(".search-input");
+const trailerBtn = document.getElementById("trailerBtn");
+const favoriteBtn = document.getElementById("favoriteBtn");
+const trailerModal = document.getElementById("trailerModal");
+const trailerFrame = document.getElementById("trailerFrame");
+const closeTrailerBtn = document.getElementById("closeTrailer");
+const seasonSelect = document.getElementById("seasonSelect");
+const episodeList = document.getElementById("episodeList");
+const episodePanel = document.getElementById("episodePanel");
+const mediaToggleButtons = document.querySelectorAll(".toggle-btn");
+
+const state = {
+  mode: "movie",
+  current: { type: "movie", id: null, season: 1, episode: 1 },
+  detail: null,
+  trailerKey: null,
+  watchProgress: 0,
+  duration: 0,
+  suggestions: [],
+  suggestionIndex: -1,
+  suggestionTimer: null,
+  playerTimer: null,
+  seasonCache: {},
+};
+
+let recentSearches = normalizeRecent(
+  JSON.parse(localStorage.getItem("recentMovies") || "[]")
+);
+let favorites = loadFavorites();
+
+resumeBox.dataset.active = "false";
+
+function showPlayerError(message = "This title isn't available on Vidking right now.") {
+  playerError.textContent = message;
+  playerError.style.display = "flex";
+}
+
+function clearPlayerError() {
+  playerError.textContent = "";
+  playerError.style.display = "none";
+}
+
+function normalizeRecent(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((entry) => {
+      if (typeof entry === "string") {
+        return { label: entry.trim(), mode: "movie" };
+      }
+      if (entry && typeof entry === "object") {
+        const label = entry.label || entry.title || "";
+        const mode = entry.mode === "tv" ? "tv" : "movie";
+        return label ? { label, mode } : null;
+      }
+      return null;
+    })
+    .filter(Boolean)
+    .slice(0, 5);
+}
+
+function recordRecent(label, mode) {
+  if (!label) return;
+  const entry = { label, mode };
+  recentSearches = [
+    entry,
+    ...recentSearches.filter(
+      (item) => !(item.label === label && item.mode === mode)
+    ),
+  ].slice(0, 5);
+  localStorage.setItem("recentMovies", JSON.stringify(recentSearches));
+  updateRecentUI();
+}
+
+function updateRecentUI() {
+  recentDiv.innerHTML = "";
+  if (!recentSearches.length) {
+    recentDiv.innerHTML = '<span class="placeholder">Nothing yet.</span>';
+    return;
+  }
+  recentSearches.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "recent-item";
+    btn.innerHTML = `${item.label} <span style="font-size:0.75rem;color:var(--muted)">(${item.mode.toUpperCase()})</span>`;
+    btn.onclick = () => {
+      setMediaMode(item.mode);
+      queryInput.value = item.label;
+      searchMedia(item.label, item.mode);
+    };
+    recentDiv.appendChild(btn);
+  });
+}
+
+function loadFavorites() {
+  try {
+    const stored =
+      JSON.parse(localStorage.getItem("favoriteMedia") || "[]") ||
+      JSON.parse(localStorage.getItem("favoriteMovies") || "[]");
+    if (!Array.isArray(stored)) return [];
+    return stored
+      .map((fav) => {
+        if (typeof fav === "string") {
+          return { id: null, title: fav, release_date: "", mediaType: "movie" };
+        }
+        if (fav && typeof fav === "object") {
+          return {
+            id: fav.id,
+            title: fav.title || fav.name,
+            release_date: fav.release_date || fav.first_air_date || "",
+            poster_path: fav.poster_path || null,
+            mediaType: fav.mediaType === "tv" ? "tv" : "movie",
+          };
+        }
+        return null;
+      })
+      .filter((fav) => fav && fav.id)
+      .slice(0, 15);
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites() {
+  localStorage.setItem("favoriteMedia", JSON.stringify(favorites));
+}
+
+function updateFavoritesUI() {
+  favoritesDiv.innerHTML = "";
+  if (!favorites.length) {
+    favoritesDiv.innerHTML = '<span class="placeholder">No favorites yet.</span>';
+    return;
+  }
+  favorites.forEach((fav) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "recent-item";
+    const year = fav.release_date ? fav.release_date.split("-")[0] : "Unknown";
+    btn.innerHTML = `${fav.title} <span style="font-size:0.75rem;color:var(--muted)">(${fav.mediaType.toUpperCase()} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${year})</span>`;
+    btn.onclick = () => {
+      setMediaMode(fav.mediaType);
+      queryInput.value = fav.title;
+      showMediaDetails(fav.id, fav, fav.title, fav.mediaType);
+    };
+    favoritesDiv.appendChild(btn);
+  });
+}
+
+function isFavorite(media) {
+  return favorites.some(
+    (fav) => fav.id === media.id && fav.mediaType === media.type
+  );
+}
+
+function setFavoriteButtonState() {
+  if (!state.current.id || !state.detail) {
+    favoriteBtn.disabled = true;
+    favoriteBtn.textContent = "Add to Favorites";
+    return;
+  }
+  favoriteBtn.disabled = false;
+  favoriteBtn.textContent = isFavorite(state.current)
+    ? "Remove Favorite"
+    : state.current.type === "tv"
+    ? "Favorite Show"
+    : "Add to Favorites";
+}
+
+function toggleFavorite() {
+  if (!state.detail || !state.current.id) return;
+  if (isFavorite(state.current)) {
+    favorites = favorites.filter(
+      (fav) => !(fav.id === state.current.id && fav.mediaType === state.current.type)
+    );
+  } else {
+    favorites.unshift({
+      id: state.detail.id,
+      title: state.detail.title || state.detail.name,
+      release_date: state.detail.release_date || state.detail.first_air_date,
+      poster_path: state.detail.poster_path,
+      mediaType: state.current.type,
+    });
+    if (favorites.length > 15) favorites.pop();
+  }
+  saveFavorites();
+  updateFavoritesUI();
+  setFavoriteButtonState();
+}
+
+function extractTrailerKey(item) {
+  const videos = item?.videos?.results || [];
+  const trailer =
+    videos.find(
+      (vid) =>
+        vid.site === "YouTube" &&
+        vid.type === "Trailer" &&
+        vid.official === true
+    ) ||
+    videos.find((vid) => vid.site === "YouTube" && vid.type === "Trailer");
+  return trailer?.key || null;
+}
+
+function setTrailerButtonState() {
+  if (!state.trailerKey) {
+    trailerBtn.disabled = true;
+    trailerBtn.textContent = "Trailer Unavailable";
+  } else {
+    trailerBtn.disabled = false;
+    trailerBtn.textContent = "Watch Trailer";
+  }
+}
+
+function openTrailerModal() {
+  if (!state.trailerKey) return;
+  trailerFrame.src = `https://www.youtube.com/embed/${state.trailerKey}?autoplay=1&rel=0`;
+  trailerModal.classList.add("open");
+  trailerModal.setAttribute("aria-hidden", "false");
+}
+
+function closeTrailerModal() {
+  trailerModal.classList.remove("open");
+  trailerModal.setAttribute("aria-hidden", "true");
+  trailerFrame.src = "";
+}
+
+function formatRuntime(minutes) {
+  if (!minutes) return "Unknown";
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return hrs ? `${hrs}h ${mins}m` : `${mins}m`;
+}
+
+function formatGenres(genres) {
+  if (!Array.isArray(genres) || !genres.length) return "Unknown";
+  return genres
+    .map((g) => g.name)
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(", ");
+}
+
+function renderMediaInfo(detail, fallback) {
+  const title = detail.title || detail.name || fallback?.title || "Untitled";
+  const releaseDate =
+    detail.release_date ||
+    detail.first_air_date ||
+    fallback?.release_date ||
+    "Unknown";
+  const overview =
+    detail.overview || fallback?.overview || "No description available.";
+  const poster = detail.poster_path || fallback?.poster_path;
+  const rating = detail.vote_average
+    ? `${detail.vote_average.toFixed(1)}/10`
+    : "NR";
+  const runtime =
+    detail.runtime ||
+    detail.episode_run_time?.[0] ||
+    (fallback?.runtime ?? null);
+  const genres = formatGenres(detail.genres);
+
+  infoDiv.innerHTML = `
+    <h2>${title}</h2>
+    ${
+      detail.tagline
+        ? `<p><em>${detail.tagline}</em></p>`
+        : state.current.type === "tv" && detail.number_of_seasons
+        ? `<p>${detail.number_of_seasons} season${
+            detail.number_of_seasons > 1 ? "s" : ""
+          } Ãƒâ€šÃ‚Â· ${
+            detail.number_of_episodes || "?"
+          } episodes</p>`
+        : ""
+    }
+    <div class="meta-grid">
+      <div class="meta-item">
+        <p class="meta-label">${state.current.type === "tv" ? "Episode length" : "Runtime"}</p>
+        <p class="meta-value">${runtime ? formatRuntime(runtime) : "Unknown"}</p>
+      </div>
+      <div class="meta-item">
+        <p class="meta-label">Genres</p>
+        <p class="meta-value">${genres}</p>
+      </div>
+      <div class="meta-item">
+        <p class="meta-label">Rating</p>
+        <p class="meta-value">${rating}</p>
+      </div>
+      <div class="meta-item">
+        <p class="meta-label">${state.current.type === "tv" ? "First Air" : "Release"}</p>
+        <p class="meta-value">${releaseDate}</p>
+      </div>
+    </div>
+    <p>${overview}</p>
+    ${
+      poster
+        ? `<img src="https://image.tmdb.org/t/p/w200${poster}" alt="${title} poster">`
+        : ""
+    }
+  `;
+}
+
+function hideEpisodePanel() {
+  episodePanel.hidden = true;
+  episodePanel.classList.remove("active");
+}
+
+async function renderTvControls(detail) {
+  const seasons = (detail.seasons || []).filter(
+    (season) => season.season_number > 0
+  );
+  if (!seasons.length) {
+    episodeList.innerHTML = '<span class="placeholder">Episodes unavailable for this show.</span>';
+    hideEpisodePanel();
+    return;
+  }
+  episodePanel.hidden = false;
+  episodePanel.classList.add("active");
+  state.seasonCache = {};
+  const firstSeason =
+    seasons.find((s) => s.season_number === state.current.season) ||
+    seasons[0];
+  state.current.season = firstSeason.season_number;
+  state.current.episode = 1;
+  seasonSelect.innerHTML = seasons
+    .map(
+      (season) =>
+        `<option value="${season.season_number}">Season ${season.season_number}</option>`
+    )
+
+  seasonSelect.value = String(state.current.season);
+  await loadSeasonEpisodes(state.current.season, { autoPlay: true });
+}
+
+async function loadSeasonEpisodes(seasonNumber, { autoPlay = false } = {}) {
+  if (!state.current.id) return;
+  if (!state.seasonCache[seasonNumber]) {
+    try {
+      const res = await fetch(
+        `${TMDB_BASE}/tv/${state.current.id}/season/${seasonNumber}?api_key=${TMDB_KEY}`
+      );
+      if (!res.ok) throw new Error("Season fetch failed");
+      const data = await res.json();
+      state.seasonCache[seasonNumber] = data.episodes || [];
+    } catch (err) {
+      console.error(err);
+      episodeList.innerHTML = '<span class="placeholder">Could not load episodes.</span>';
+      return;
+    }
+  }
+  const episodes = state.seasonCache[seasonNumber];
+  if (!episodes.length) {
+    episodeList.innerHTML = '<span class="placeholder">Episodes unavailable.</span>';
+    return;
+  }
+  renderEpisodeList(episodes);
+  if (autoPlay) {
+    state.current.episode = episodes[0].episode_number;
+    highlightEpisode(state.current.episode);
+    loadPlayer(state.current);
+  }
+}
+
+function renderEpisodeList(episodes) {
+  episodeList.innerHTML = "";
+  episodes.forEach((ep) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "episode-pill";
+    btn.dataset.episode = ep.episode_number;
+    btn.innerHTML = `<strong>Ep ${ep.episode_number}</strong><small>${ep.name || "Untitled"}</small>`;
+    btn.onclick = () => {
+      state.current.episode = ep.episode_number;
+      highlightEpisode(ep.episode_number);
+      loadPlayer(state.current);
+    };
+    episodeList.appendChild(btn);
+  });
+  highlightEpisode(state.current.episode);
+}
+
+function highlightEpisode(episodeNumber) {
+  episodeList
+    .querySelectorAll(".episode-pill")
+    .forEach((pill) =>
+      pill.classList.toggle(
+        "active",
+        Number(pill.dataset.episode) === Number(episodeNumber)
+      )
+    );
+}
+
+async function showMediaDetails(id, fallback, displayTitle, forcedMode) {
+  const mode =
+    forcedMode ||
+    state.mode ||
+    (fallback?.mediaType === "tv" ? "tv" : "movie") ||
+    (fallback?.media_type === "tv" ? "tv" : "movie");
+  setMediaMode(mode);
+  const endpoint = mode === "tv" ? "tv" : "movie";
+  try {
+    serverStatus.textContent = `Loading ${mode === "tv" ? "show" : "movie"} detailsÃ¢â‚¬Â¦`;
+    const res = await fetch(
+      `${TMDB_BASE}/${endpoint}/${id}?api_key=${TMDB_KEY}&append_to_response=videos`
+    );
+    if (!res.ok) throw new Error("TMDB detail error");
+    const data = await res.json();
+    state.detail = data;
+    state.current = {
+      type: mode,
+      id: data.id,
+      season:
+        mode === "tv"
+          ? data.seasons?.find((s) => s.season_number > 0)?.season_number || 1
+          : 1,
+      episode: 1,
+    };
+    state.trailerKey = extractTrailerKey(data);
+    renderMediaInfo(data, fallback);
+    setFavoriteButtonState();
+    setTrailerButtonState();
+    if (mode === "tv") {
+      await renderTvControls(data);
+    } else {
+      hideEpisodePanel();
+      loadPlayer(state.current);
+    }
+    if (displayTitle) recordRecent(displayTitle, mode);
+    serverStatus.textContent = "";
+  } catch (err) {
+    console.error(err);
+    infoDiv.innerHTML = '<p class="placeholder">Unable to load details for this title.</p>';
+    serverStatus.textContent = "Details unavailable.";
+  }
+}
+
+function buildPlayerUrl(media, progressSeconds) {
+  if (media.type === "tv") {
+    const params = new URLSearchParams({
+      autoPlay: "true",
+      color: PLAYER_COLOR,
+      episodeSelector: "true",
+      nextEpisode: "true",
+    });
+    if (progressSeconds) params.set("progress", Math.floor(progressSeconds));
+    return `https://www.vidking.net/embed/tv/${media.id}/${media.season}/${media.episode}?${params.toString()}`;
+  }
+  const params = new URLSearchParams({ autoPlay: "true", color: PLAYER_COLOR });
+  if (progressSeconds) params.set("progress", Math.floor(progressSeconds));
+  return `https://www.vidking.net/embed/movie/${media.id}?${params.toString()}`;
+}
+
+function progressKey(media) {
+  if (!media?.id) return null;
+  if (media.type === "tv") {
+    return `progress_v2_tv_${media.id}_${media.season}_${media.episode}`;
+  }
+  return `progress_v2_movie_${media.id}`;
+}
+
+function readStoredProgress(media) {
+  const key = progressKey(media);
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredProgress(media, time, totalDuration) {
+  const key = progressKey(media);
+  if (!key || typeof time !== "number") return;
+  if (totalDuration && time >= totalDuration * 0.95) {
+    localStorage.removeItem(key);
+    return;
+  }
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      time,
+      duration: totalDuration || null,
+      updatedAt: Date.now(),
+    })
+  );
+}
+
+function clearStoredProgress(media) {
+  const key = progressKey(media);
+  if (key) localStorage.removeItem(key);
+}
+
+function updatePlayerSource(media, url) {
+  player.src = url;
+  startPlayerWatchdog();
+}
+
+function startPlayerWatchdog() {
+  stopPlayerWatchdog();
+  serverStatus.textContent = "Connecting to VidkingÃ¢â‚¬Â¦";
+  state.playerTimer = setTimeout(() => {
+    showPlayerError(
+      "Vidking couldn't find sources for this title right now. Try another episode or title."
+    );
+    serverStatus.textContent = "Vidking couldn't locate working streams.";
+  }, PLAYER_TIMEOUT_MS);
+}
+
+function stopPlayerWatchdog() {
+  clearTimeout(state.playerTimer);
+  state.playerTimer = null;
+}
+
+function markPlayerReady() {
+  stopPlayerWatchdog();
+  clearPlayerError();
+  serverStatus.textContent = "Player ready via Vidking.";
+}
+
+function loadPlayer(media) {
+  if (!media.id) return;
+  state.watchProgress = 0;
+  clearPlayerError();
+  stopPlayerWatchdog();
+  resumeBox.style.display = "none";
+  resumeBox.dataset.active = "false";
+  const saved = readStoredProgress(media);
+  const savedTime = saved?.time || 0;
+  const duration = saved?.duration || null;
+  const nearComplete = duration ? savedTime >= duration * 0.95 : false;
+  const baseUrl = buildPlayerUrl(media);
+  if (savedTime > 30 && !nearComplete) {
+    resumeBox.style.display = "flex";
+    resumeBox.dataset.active = "true";
+    resumeYesBtn.onclick = () => {
+      updatePlayerSource(media, buildPlayerUrl(media, savedTime));
+      resumeBox.style.display = "none";
+      resumeBox.dataset.active = "false";
+    };
+    resumeNoBtn.onclick = () => {
+      clearStoredProgress(media);
+      state.watchProgress = 0;
+      updatePlayerSource(media, baseUrl);
+      resumeBox.style.display = "none";
+      resumeBox.dataset.active = "false";
+    };
+  } else {
+    updatePlayerSource(media, baseUrl);
+  }
+  skipBtn.style.display = "none";
+  setTimeout(() => {
+    skipBtn.style.display = "block";
+  }, 60000);
+}
+
+function setMediaMode(mode, { silent = false } = {}) {
+  state.mode = mode === "tv" ? "tv" : "movie";
+  mediaToggleButtons.forEach((btn) =>
+    btn.classList.toggle("active", btn.dataset.mode === state.mode)
+  );
+  queryInput.placeholder =
+    state.mode === "tv"
+      ? "Search for a TV show..."
+      : "Search for a movie title...";
+  if (!silent) clearSuggestions();
+}
+
+async function searchMedia(forcedTerm, forcedMode) {
+  const mode = forcedMode || state.mode;
+  setMediaMode(mode, { silent: true });
+  const term = (forcedTerm ?? queryInput.value).trim();
+  if (!term) {
+    alert(`Enter a ${mode === "tv" ? "show" : "movie"} name.`);
+    return;
+  }
+  clearSuggestions();
+  serverStatus.textContent = `Searching TMDB for ${mode === "tv" ? "shows" : "movies"}Ã¢â‚¬Â¦`;
+  const endpoint = mode === "tv" ? "search/tv" : "search/movie";
+  try {
+    const res = await fetch(
+      `${TMDB_BASE}/${endpoint}?api_key=${TMDB_KEY}&query=${encodeURIComponent(
+        term
+      )}`
+    );
+    const data = await res.json();
+    if (!data.results?.length) {
+      infoDiv.innerHTML = '<p class="placeholder">No results.</p>';
+      serverStatus.textContent = "";
+      return;
+    }
+    const result = data.results[0];
+    queryInput.value = result.title || result.name;
+    await showMediaDetails(
+      result.id,
+      result,
+      result.title || result.name,
+      mode
+    );
+  } catch (err) {
+    console.error(err);
+    infoDiv.innerHTML = '<p class="placeholder">TMDB request failed.</p>';
+    serverStatus.textContent = "TMDB request failed.";
+  }
+}
+
+async function randomMedia() {
+  const mode = state.mode;
+  const endpoint =
+    mode === "tv"
+      ? "discover/tv?sort_by=popularity.desc"
+      : "discover/movie?sort_by=popularity.desc";
+  clearSuggestions();
+  serverStatus.textContent = `Fetching a random ${mode === "tv" ? "show" : "movie"}Ã¢â‚¬Â¦`;
+  const page = Math.floor(Math.random() * 50) + 1;
+  try {
+    const res = await fetch(
+      `${TMDB_BASE}/${endpoint}&api_key=${TMDB_KEY}&page=${page}`
+    );
+    const data = await res.json();
+    const result =
+      data.results?.[Math.floor(Math.random() * data.results.length)];
+    if (!result) throw new Error("No result");
+    queryInput.value = result.title || result.name;
+    await showMediaDetails(
+      result.id,
+      result,
+      result.title || result.name,
+      mode
+    );
+  } catch (err) {
+    console.error(err);
+    infoDiv.innerHTML = '<p class="placeholder">Error fetching random title.</p>';
+    serverStatus.textContent = "Random pick failed.";
+  }
+}
+
+function handleSuggestionInput(e) {
+  const term = e.target.value.trim();
+  if (!term) {
+    clearSuggestions();
+    return;
+  }
+  clearTimeout(state.suggestionTimer);
+  state.suggestionTimer = setTimeout(() => fetchSuggestions(term), 250);
+}
+
+function fetchSuggestions(term) {
+  const endpoint = state.mode === "tv" ? "search/tv" : "search/movie";
+  fetch(
+    `${TMDB_BASE}/${endpoint}?api_key=${TMDB_KEY}&query=${encodeURIComponent(
+      term
+    )}`
+  )
+    .then((res) => res.json())
+    .then((data) => {
+      state.suggestions = (data.results || []).slice(0, 6).map((item) => ({
+        id: item.id,
+        title: item.title || item.name,
+        release:
+          (item.release_date || item.first_air_date || "Unknown").split("-")[0],
+        mediaType: state.mode,
+        poster_path: item.poster_path,
+        overview: item.overview,
+      }));
+      renderSuggestions();
+    })
+    .catch((err) => {
+      console.error(err);
+      clearSuggestions();
+    });
+}
+
+function renderSuggestions() {
+  suggestionsList.innerHTML = "";
+  state.suggestionIndex = -1;
+  if (!state.suggestions.length) {
+    suggestionsList.style.display = "none";
+    return;
+  }
+  state.suggestions.forEach((item, index) => {
+    const li = document.createElement("li");
+    li.dataset.index = index;
+    li.innerHTML = `<strong>${item.title}</strong><span>${item.release}</span>`;
+    suggestionsList.appendChild(li);
+  });
+  suggestionsList.style.display = "block";
+}
+
+function clearSuggestions() {
+  suggestionsList.innerHTML = "";
+  suggestionsList.style.display = "none";
+  state.suggestions = [];
+  state.suggestionIndex = -1;
+}
+
+function highlightSuggestion(index) {
+  const items = suggestionsList.querySelectorAll("li");
+  items.forEach((item, idx) => {
+    item.classList.toggle("active", idx === index);
+  });
+  state.suggestionIndex = index;
+}
+
+function selectSuggestion(index) {
+  const suggestion = state.suggestions[index];
+  if (!suggestion) return;
+  setMediaMode(suggestion.mediaType);
+  queryInput.value = suggestion.title;
+  clearSuggestions();
+  showMediaDetails(
+    suggestion.id,
+    suggestion,
+    suggestion.title,
+    suggestion.mediaType
+  );
+}
+
+function handleQueryKeydown(e) {
+  const items = suggestionsList.querySelectorAll("li");
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (state.suggestionIndex > -1) {
+      selectSuggestion(state.suggestionIndex);
+    } else {
+      searchMedia();
+    }
+    return;
+  }
+  if (e.key === "ArrowDown" && items.length) {
+    e.preventDefault();
+    const next =
+      state.suggestionIndex + 1 >= items.length ? 0 : state.suggestionIndex + 1;
+    highlightSuggestion(next);
+  } else if (e.key === "ArrowUp" && items.length) {
+    e.preventDefault();
+    const prev =
+      state.suggestionIndex - 1 < 0
+        ? items.length - 1
+        : state.suggestionIndex - 1;
+    highlightSuggestion(prev);
+  } else if (e.key === "Escape") {
+    clearSuggestions();
+  }
+}
+
+function isTypingInField(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  return el.tagName === "INPUT" || el.tagName === "TEXTAREA";
+}
+
+function handleGlobalShortcuts(e) {
+  if (e.key === "Escape") {
+    if (trailerModal.classList.contains("open")) {
+      closeTrailerModal();
+      return;
+    }
+    queryInput.value = "";
+    clearSuggestions();
+    return;
+  }
+  if (isTypingInField(document.activeElement)) return;
+  if (e.key === "ArrowLeft" && recentSearches[1]) {
+    const entry = recentSearches[1];
+    setMediaMode(entry.mode);
+    queryInput.value = entry.label;
+    searchMedia(entry.label, entry.mode);
+  } else if (e.key === "ArrowRight" && recentSearches[0]) {
+    const entry = recentSearches[0];
+    setMediaMode(entry.mode);
+    queryInput.value = entry.label;
+    searchMedia(entry.label, entry.mode);
+  }
+}
+
+function handlePlayerShortcuts(e) {
+  if (
+    !player ||
+    isTypingInField(document.activeElement) ||
+    trailerModal.classList.contains("open")
+  )
+    return;
+  switch (e.key) {
+    case " ":
+      e.preventDefault();
+      player.contentWindow.postMessage(
+        JSON.stringify({ command: "togglePlay" }),
+        "*"
+      );
+      break;
+    case "ArrowLeft":
+      player.contentWindow.postMessage(
+        JSON.stringify({ command: "seek", value: -10 }),
+        "*"
+      );
+      break;
+    case "ArrowRight":
+      player.contentWindow.postMessage(
+        JSON.stringify({ command: "seek", value: 10 }),
+        "*"
+      );
+      break;
+    case "ArrowUp":
+      player.contentWindow.postMessage(
+        JSON.stringify({ command: "volume", value: "+0.1" }),
+        "*"
+      );
+      break;
+    case "ArrowDown":
+      player.contentWindow.postMessage(
+        JSON.stringify({ command: "volume", value: "-0.1" }),
+        "*"
+      );
+      break;
+    case "f":
+    case "F":
+      if (document.fullscreenElement) document.exitFullscreen();
+      else player.requestFullscreen();
+      break;
+  }
+}
+
+window.addEventListener("message", (ev) => {
+  try {
+    const msg = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+    const eventType = msg?.data?.event;
+    if (!eventType) return;
+    const mediaFromEvent = {
+      type: msg?.data?.mediaType === "tv" ? "tv" : "movie",
+      id: Number(msg?.data?.id) || state.current.id,
+      season: msg?.data?.season || state.current.season,
+      episode: msg?.data?.episode || state.current.episode,
+    };
+    if (eventType === "timeupdate") {
+      const progress = msg.data.currentTime;
+      const dur = msg.data.duration || 0;
+      state.duration = dur;
+      if (
+        mediaFromEvent.id === state.current.id &&
+        mediaFromEvent.type === state.current.type &&
+        (mediaFromEvent.type === "movie" ||
+          (mediaFromEvent.season === state.current.season &&
+            mediaFromEvent.episode === state.current.episode))
+      ) {
+        state.watchProgress = progress;
+      }
+      saveStoredProgress(mediaFromEvent, progress, dur);
+      markPlayerReady();
+      return;
+    }
+    if (eventType === "ended") {
+      clearStoredProgress(mediaFromEvent);
+      if (
+        mediaFromEvent.id === state.current.id &&
+        mediaFromEvent.type === state.current.type &&
+        (mediaFromEvent.type === "movie" ||
+          (mediaFromEvent.season === state.current.season &&
+            mediaFromEvent.episode === state.current.episode))
+      ) {
+        state.watchProgress = 0;
+      }
+      stopPlayerWatchdog();
+      return;
+    }
+    if (eventType === "error") {
+      showPlayerError("Vidking reported a playback error for this title.");
+      serverStatus.textContent = "Vidking playback error.";
+      stopPlayerWatchdog();
+    } else if (["play", "timeupdate"].includes(eventType)) {
+      markPlayerReady();
+    }
+  } catch {
+    // ignore
+  }
+});
+
+skipBtn.onclick = () => {
+  if (!state.current.id) return;
+  const jump = state.watchProgress + 85;
+  updatePlayerSource(state.current, buildPlayerUrl(state.current, jump));
+  skipBtn.style.display = "none";
+};
+
+suggestionsList.addEventListener("mousedown", (e) => {
+  const li = e.target.closest("li");
+  if (!li) return;
+  e.preventDefault();
+  selectSuggestion(Number(li.dataset.index));
+});
+
+document.addEventListener("click", (e) => {
+  if (!searchInputWrapper.contains(e.target)) {
+    clearSuggestions();
+  }
+});
+
+seasonSelect.addEventListener("change", () => {
+  state.current.season = Number(seasonSelect.value) || 1;
+  state.current.episode = 1;
+  loadSeasonEpisodes(state.current.season, { autoPlay: true });
+});
+
+trailerBtn.addEventListener("click", openTrailerModal);
+favoriteBtn.addEventListener("click", toggleFavorite);
+closeTrailerBtn.addEventListener("click", closeTrailerModal);
+trailerModal.addEventListener("click", (e) => {
+  if (e.target === trailerModal) closeTrailerModal();
+});
+mediaToggleButtons.forEach((btn) =>
+  btn.addEventListener("click", () => setMediaMode(btn.dataset.mode))
+);
+
+queryInput.addEventListener("input", handleSuggestionInput);
+queryInput.addEventListener("keydown", handleQueryKeydown);
+document.addEventListener("keydown", handleGlobalShortcuts);
+document.addEventListener("keydown", handlePlayerShortcuts);
+
+let clickTimer = null;
+player.addEventListener("click", () => {
+  if (clickTimer) {
+    clearTimeout(clickTimer);
+    clickTimer = null;
+    player.requestFullscreen();
+  } else {
+    clickTimer = setTimeout(() => {
+      clickTimer = null;
+      player.contentWindow.postMessage(
+        JSON.stringify({ command: "togglePlay" }),
+        "*"
+      );
+    }, 200);
+  }
+});
+
+player.addEventListener("mousemove", (e) => {
+  clearPlayerError();
+  const rect = player.getBoundingClientRect();
+  const rel = (e.clientX - rect.left) / rect.width;
+  const t = state.duration * rel;
+  if (!state.duration) return;
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60)
+    .toString()
+    .padStart(2, "0");
+  seekPreview.textContent = `${m}:${s}`;
+  seekPreview.style.display = "block";
+  seekPreview.style.left = `${e.clientX - rect.left}px`;
+});
+
+player.addEventListener("mouseleave", () => (seekPreview.style.display = "none"));
+player.addEventListener("load", markPlayerReady);
+player.addEventListener("error", () => {
+  showPlayerError("Vidking couldn't play this title.");
+  serverStatus.textContent = "Vidking playback error.";
+  stopPlayerWatchdog();
+});
+
+updateRecentUI();
+updateFavoritesUI();
+setFavoriteButtonState();
+setTrailerButtonState();
+setMediaMode("movie", { silent: true });
+</script>
+</body>
+</html>
